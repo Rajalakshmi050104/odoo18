@@ -1,0 +1,37 @@
+--- subscription_request.py
++++ subscription_request.py
+@@ -62,12 +62,12 @@
+         """This method searches for vehicles with the same model and brand
+         as the current vehicle, excluding the current vehicle itself.
+-        The vehicle IDs are updated accordingly, and the state
+-        is set to 'to_approve'."""
+-        self.vehicle_ids = False
+-        model_id = self.env['fleet.vehicle'].search(
+-            [('model_id', '=', self.current_vehicle_id.model_id.id),
+-             ('model_id.brand_id', '=',
+-              self.current_vehicle_id.model_id.brand_id.id),
+-             ('id', '!=', self.current_vehicle_id.id)])
+-        for record in model_id:
+-            self.vehicle_ids = [(4, record.id)]
+-        self.write({'state': 'to_approve'})
++        The vehicle IDs are updated accordingly."""
++        for rec in self:
++            if rec.current_vehicle_id:
++                model_id = self.env['fleet.vehicle'].search(
++                    [('model_id', '=', rec.current_vehicle_id.model_id.id),
++                     ('model_id.brand_id', '=',
++                      rec.current_vehicle_id.model_id.brand_id.id),
++                     ('id', '!=', rec.current_vehicle_id.id)])
++                rec.vehicle_ids = model_id
++            else:
++                rec.vehicle_ids = False
+@@ -88,10 +88,8 @@
+         sale_order = subscription.sale_id
+         if sale_order.order_line:
+             sale_order.order_line[0].name = self.new_vehicle_id.name
+         invoice_ids = subscription.invoice_ids
+         for rec in invoice_ids:
+             if rec.invoice_line_ids:
+                 rec.invoice_line_ids[0].name = self.new_vehicle_id.name
+-        subscription.write({'sale_id': sale_order.id})
+-        subscription.write({'invoice_ids': invoice_ids.ids})
